@@ -3,341 +3,217 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tau Playground • v0.2</title>
-  <!-- Tailwind (CDN build for quick prototyping) -->
+  <title>Generalizing Tau Progression Model</title>
+  <!-- TailwindCSS (CDN) -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js for quick plots (optional placeholder) -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root{
-      --teal-900:#0f3b46; /* deep hero */
-      --teal-800:#134a57;
-      --teal-600:#1d6a7d;
-      --teal-500:#21819a;
+      --ink:#25323b;
+      --muted:#6b7b86;
       --panel:#ffffff;
       --canvas:#f3f6f8;
-      --ink:#27323a;
-      --muted:#6b7b86;
-      --accent-blue:#2b6cb0; /* inputs/lines */
-      --accent-orange:#dd6b20; /* outputs/points */
+      --accent:#2b6cb0;
+      --accent-2:#1e3a8a;
     }
-    * { scrollbar-width: thin; }
     body{ background:var(--canvas); color:var(--ink); }
-    .hero-grad{ background:linear-gradient(180deg,var(--teal-900),var(--teal-800)); }
-    .toolbar{ box-shadow: 0 10px 30px rgba(0,0,0,.08); }
-    .badge{ @apply px-2 py-1 bg-slate-100 rounded-lg; }
+    .hero-grad{ background:linear-gradient(180deg,#0f3b46,#134a57); }
+    .card{ box-shadow: 0 8px 30px rgba(0,0,0,.06); }
+    .img-frame{
+      @apply bg-white border border-slate-200 rounded-xl flex items-center justify-center overflow-hidden;
+      aspect-ratio: 16/9;
+    }
   </style>
 </head>
-<body class="min-h-screen text-slate-800">
-  <!-- Header -->
+<body class="min-h-screen">
+  <!-- Top: Description -->
   <header class="hero-grad text-white">
-    <div class="max-w-7xl mx-auto px-4 py-10 text-center">
-      <h1 class="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight">
-        Tinker With a <span class="font-bold">Tau Network</span> Right in Your Browser
-      </h1>
-      <p class="mt-3 text-white/80 text-sm md:text-base">Don’t worry, you can’t break it. Tune noise, layers, and data just like the classic playground.</p>
-    </div>
-    <div class="bg-white text-slate-700">
-      <div class="max-w-7xl mx-auto px-4 py-3 grid grid-cols-12 gap-3 items-center toolbar">
-        <div class="col-span-12 md:col-span-4 flex items-center gap-2">
-          <button id="btn-reset" class="px-2 py-2 rounded-xl border border-slate-200 hover:bg-slate-50" title="Reset">⟲</button>
-          <button id="btn-play" class="px-3 py-2 rounded-xl bg-[var(--teal-600)] text-white hover:bg-[var(--teal-500)]" title="Play">▶</button>
-          <button id="btn-pause" class="px-2 py-2 rounded-xl border border-slate-200 hover:bg-slate-50" title="Pause">⏸</button>
-          <div class="ml-2 font-mono tracking-widest text-slate-500">Epoch <span id="epoch">000,000</span></div>
-        </div>
-        <div class="col-span-12 md:col-span-6 grid grid-cols-2 md:grid-cols-6 gap-2 text-sm">
-          <label class="flex items-center gap-2">LR
-            <input id="lr" type="number" step="0.0001" value="0.03" class="ml-2 w-full rounded-lg border px-2 py-1">
-          </label>
-          <label>Activation
-            <select id="activation" class="mt-1 w-full rounded-lg border px-2 py-1">
-              <option>Tanh</option>
-              <option>ReLU</option>
-              <option>GELU</option>
-            </select>
-          </label>
-          <label>Regularization
-            <select id="reg-type" class="mt-1 w-full rounded-lg border px-2 py-1">
-              <option>None</option>
-              <option>L2</option>
-            </select>
-          </label>
-          <label>Reg rate
-            <input id="reg" type="number" step="0.0001" value="0" class="mt-1 w-full rounded-lg border px-2 py-1">
-          </label>
-          <label>Problem
-            <select id="problem" class="mt-1 w-full rounded-lg border px-2 py-1">
-              <option>Regression</option>
-              <option>Classification</option>
-            </select>
-          </label>
-          <label>Modes
-            <input id="modes" type="number" min="4" value="16" class="mt-1 w-full rounded-lg border px-2 py-1">
-          </label>
-        </div>
-        <div class="col-span-12 md:col-span-2 flex items-center justify-end gap-3">
-          <label class="flex items-center gap-2 text-sm text-slate-600">
-            <input id="chk-autoclear" type="checkbox" class="accent-indigo-600" checked>
-            auto‑clear
-          </label>
-          <button id="btn-regenerate" class="px-3 py-2 rounded-xl bg-[var(--teal-600)] text-white hover:bg-[var(--teal-500)]">Regenerate</button>
-        </div>
-      </div>
+    <div class="max-w-7xl mx-auto px-4 py-10">
+      <h1 class="text-3xl md:text-4xl font-semibold tracking-tight">Generalizing Tau Progression Model</h1>
+      <p class="mt-3 text-white/80 max-w-3xl">
+        This interface summarizes the setup for a tau-protein progression model over a brain network.
+        Provide concise data format notes and choose the varying parameters and seed. On the right,
+        pre-rendered plots (loss curves and time trajectories) for three held-out test samples are displayed
+        from local files. The goal is a clean, reproducible view of data conventions and model behavior.
+      </p>
     </div>
   </header>
 
-  <!-- Main -->
-  <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-12 gap-4">
-    <!-- Controls sidebar -->
-    <aside class="col-span-12 lg:col-span-4 space-y-4">
-      <!-- DATA panel -->
-      <section class="bg-[var(--panel)] rounded-2xl shadow p-4">
-        <h2 class="font-semibold text-slate-700 mb-3">Data</h2>
-        <div class="space-y-3">
+  <!-- Main: 2-column responsive layout -->
+  <main class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-12 gap-6">
+    <!-- Left: Inputs -->
+    <aside class="col-span-12 lg:col-span-4">
+      <section class="bg-[var(--panel)] rounded-2xl p-5 card">
+        <h2 class="text-lg font-semibold mb-4 text-slate-800">Inputs</h2>
+
+        <!-- X / Y data format -->
+        <div class="space-y-4">
           <div>
-            <label class="block text-sm font-medium">Select dataset (.npy)</label>
-            <div class="mt-1 grid grid-cols-2 gap-2">
-              <input id="file-x" type="file" accept=".npy" class="block w-full text-sm" />
-              <input id="file-y" type="file" accept=".npy" class="block w-full text-sm" />
-            </div>
-            <p class="text-xs text-slate-500 mt-1">X: parameters / tau0 • Y: tau trajectories</p>
+            <label for="x-format" class="block text-sm font-medium text-slate-700">X data format</label>
+            <textarea id="x-format" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              rows="3" placeholder='Example: X ∈ ℝ^{N×34} (γ₁, λ₁, δ, ε + 30-dim τ₀, log-scaled params)'></textarea>
+            <p class="mt-1 text-xs text-slate-500">Describe the input tensor/parameters clearly (shape, scaling, normalization).</p>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="text-sm">Train ratio
-              <input id="ratio-train" type="range" min="50" max="95" value="80" class="w-full">
-              <span class="text-xs text-slate-500" id="ratio-train-val">80%</span>
-            </label>
-            <label class="text-sm">Noise ratio
-              <input id="ratio-noise" type="range" min="0" max="50" value="0" class="w-full">
-              <span class="text-xs text-slate-500" id="ratio-noise-val">0%</span>
-            </label>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="text-sm">Batch size
-              <input id="batch-size" type="number" min="1" value="32" class="mt-1 w-full rounded-lg border px-2 py-1">
-            </label>
-            <label class="text-sm">Shuffle
-              <select id="shuffle" class="mt-1 w-full rounded-lg border px-2 py-1">
-                <option value="true" selected>On</option>
-                <option value="false">Off</option>
-              </select>
-            </label>
-          </div>
-        </div>
-      </section>
 
-      <!-- FEATURES panel -->
-      <section class="bg-[var(--panel)] rounded-2xl shadow p-4">
-        <h2 class="font-semibold text-slate-700 mb-3">Features</h2>
-        <div class="grid grid-cols-2 gap-2 text-sm">
-          <label class="flex items-center gap-2"><input type="checkbox" class="accent-indigo-600" checked> γ₁</label>
-          <label class="flex items-center gap-2"><input type="checkbox" class="accent-indigo-600" checked> λ₁</label>
-          <label class="flex items-center gap-2"><input type="checkbox" class="accent-indigo-600" checked> δ</label>
-          <label class="flex items-center gap-2"><input type="checkbox" class="accent-indigo-600" checked> ε</label>
-          <label class="flex items-center gap-2 col-span-2"><input type="checkbox" class="accent-indigo-600" checked> tau₀ (30 nodes)</label>
-        </div>
-        <div class="mt-3 text-sm">
-          <label class="block">Position subset (choose nodes)</label>
-          <div class="mt-2 flex flex-wrap gap-2" id="position-tags">
-            <!-- dynamically filled with 30 node chips; by default allow picking 2 (like your note) -->
+          <div>
+            <label for="y-format" class="block text-sm font-medium text-slate-700">Y data format</label>
+            <textarea id="y-format" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              rows="3" placeholder='Example: Y ∈ ℝ^{N×30×T} (trajectory over T time-steps for 30 nodes)'></textarea>
+            <p class="mt-1 text-xs text-slate-500">Describe the output time-trajectory (shape, units, time step, range).</p>
           </div>
-          <p class="text-xs text-slate-500 mt-1">Limit 2 positions (configurable later).</p>
         </div>
-      </section>
 
-      <!-- MODEL panel -->
-      <section class="bg-[var(--panel)] rounded-2xl shadow p-4">
-        <h2 class="font-semibold text-slate-700 mb-3">Model</h2>
-        <div class="grid grid-cols-2 gap-3 text-sm">
-          <label>Learning rate
-            <input id="lr-model" type="number" step="0.0001" value="0.001" class="mt-1 w-full rounded-lg border px-2 py-1">
-          </label>
-          <label>Activation (fixed)
-            <select id="activation-model" class="mt-1 w-full rounded-lg border px-2 py-1">
-              <option>ReLU</option>
-              <option>GELU</option>
-              <option>Tanh</option>
-            </select>
-          </label>
-          <label>Regularization (λ)
-            <input id="reg-model" type="number" step="0.0001" value="0.0000" class="mt-1 w-full rounded-lg border px-2 py-1">
-          </label>
-          <label>Spectral modes (FNO)
-            <input id="modes-model" type="number" min="4" value="16" class="mt-1 w-full rounded-lg border px-2 py-1">
-          </label>
-        </div>
-        <div class="mt-3">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-sm font-medium">Layers</span>
-            <div class="flex gap-2">
-              <button id="btn-add-layer" class="px-2 py-1 rounded-lg border">+ layer</button>
-              <button id="btn-rem-layer" class="px-2 py-1 rounded-lg border">− layer</button>
-            </div>
+        <!-- Varying parameters -->
+        <div class="mt-6">
+          <h3 class="text-sm font-semibold text-slate-700 mb-2">Varying Parameters</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="text-sm">
+              γ₁
+              <input type="number" step="0.0001" id="gamma1" value="0.10"
+                class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1" />
+            </label>
+            <label class="text-sm">
+              λ₁
+              <input type="number" step="0.0001" id="lambda1" value="0.05"
+                class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1" />
+            </label>
+            <label class="text-sm">
+              δ
+              <input type="number" step="0.0001" id="delta" value="0.01"
+                class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1" />
+            </label>
+            <label class="text-sm">
+              ε
+              <input type="number" step="0.0001" id="epsilon" value="0.02"
+                class="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1" />
+            </label>
           </div>
-          <ul id="layer-list" class="space-y-2 text-sm">
-            <!-- Example layer row -->
-          </ul>
+        </div>
+
+        <!-- Random seed -->
+        <div class="mt-6">
+          <label class="block text-sm font-semibold text-slate-700" for="seed">Random Seed</label>
+          <input type="number" id="seed" value="42"
+            class="mt-1 w-40 rounded-lg border border-slate-200 px-2 py-1 text-sm" />
+          <p class="mt-1 text-xs text-slate-500">Fix for reproducible train/val/test splits and initialization.</p>
+        </div>
+
+        <!-- Notes -->
+        <div class="mt-6">
+          <label class="block text-sm font-medium text-slate-700" for="notes">Notes (optional)</label>
+          <textarea id="notes" rows="3" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            placeholder="Assumptions, normalization, train/val/test ratio, etc."></textarea>
+        </div>
+
+        <!-- Save (no backend; just a friendly UI affordance) -->
+        <div class="mt-6 flex items-center gap-3">
+          <button id="btn-save" class="px-3 py-2 rounded-xl bg-[var(--accent)] text-white hover:bg-[var(--accent-2)] text-sm">Save Inputs</button>
+          <span id="save-msg" class="text-xs text-slate-500"></span>
         </div>
       </section>
     </aside>
 
-    <!-- Output area -->
-    <section class="col-span-12 lg:col-span-8 space-y-4">
-      <div class="bg-[var(--panel)] rounded-2xl shadow p-4">
-        <div class="flex items-center gap-2">
-          <button data-tab="summary" class="tab-btn px-3 py-1 rounded-lg bg-slate-900 text-white">Summary</button>
-          <button data-tab="loss" class="tab-btn px-3 py-1 rounded-lg border">Loss</button>
-          <button data-tab="heatmap" class="tab-btn px-3 py-1 rounded-lg border">Heatmap</button>
-          <button data-tab="logs" class="tab-btn px-3 py-1 rounded-lg border">Logs</button>
-          <div class="ml-auto text-xs text-slate-500">Output pane</div>
-        </div>
-        <div id="tab-summary" class="tab mt-4">
-          <div id="summary-pane" class="text-sm text-slate-700 leading-relaxed">
-            <p>Welcome! Load your .npy files, adjust noise / layers, then hit <b>Regenerate</b>. This pane will summarize your configuration and results.</p>
+    <!-- Right: Three samples (loss + trajectory) -->
+    <section class="col-span-12 lg:col-span-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Sample 0 -->
+        <article class="bg-[var(--panel)] rounded-2xl p-5 card">
+          <header class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-slate-800">Test Sample 0</h3>
+            <span class="text-xs text-slate-500">/assets/sample0/…</span>
+          </header>
+          <div class="space-y-4">
+            <div>
+              <div class="text-sm font-medium text-slate-700 mb-1">Loss Curve</div>
+              <div class="img-frame">
+                <img src="/assets/sample0/loss.png" alt="Loss curve: sample0" class="w-full h-full object-contain" />
+              </div>
+            </div>
+            <div>
+              <div class="text-sm font-medium text-slate-700 mb-1">Time Trajectory</div>
+              <div class="img-frame">
+                <img src="/assets/sample0/traj_node0.png" alt="Time trajectory: sample0" class="w-full h-full object-contain" />
+              </div>
+            </div>
           </div>
-        </div>
-        <div id="tab-loss" class="tab mt-4 hidden">
-          <canvas id="loss-chart" height="220"></canvas>
-        </div>
-        <div id="tab-heatmap" class="tab mt-4 hidden">
-          <div class="aspect-[4/2] w-full grid place-items-center text-slate-400 border rounded-xl">Heatmap placeholder</div>
-        </div>
-        <div id="tab-logs" class="tab mt-4 hidden">
-          <pre id="logs" class="bg-slate-950 text-slate-100 rounded-xl p-3 text-xs overflow-auto max-h-80">[logs] Ready.</pre>
-        </div>
+        </article>
+
+        <!-- Sample 1 -->
+        <article class="bg-[var(--panel)] rounded-2xl p-5 card">
+          <header class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-slate-800">Test Sample 1</h3>
+            <span class="text-xs text-slate-500">/assets/sample1/…</span>
+          </header>
+          <div class="space-y-4">
+            <div>
+              <div class="text-sm font-medium text-slate-700 mb-1">Loss Curve</div>
+              <div class="img-frame">
+                <img src="/assets/sample1/loss.png" alt="Loss curve: sample1" class="w-full h-full object-contain" />
+              </div>
+            </div>
+            <div>
+              <div class="text-sm font-medium text-slate-700 mb-1">Time Trajectory</div>
+              <div class="img-frame">
+                <img src="/assets/sample1/traj_node0.png" alt="Time trajectory: sample1" class="w-full h-full object-contain" />
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Sample 2 -->
+        <article class="bg-[var(--panel)] rounded-2xl p-5 card md:col-span-2">
+          <header class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-slate-800">Test Sample 2</h3>
+            <span class="text-xs text-slate-500">/assets/sample2/…</span>
+          </header>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <div class="text-sm font-medium text-slate-700 mb-1">Loss Curve</div>
+              <div class="img-frame">
+                <img src="/assets/sample2/loss.png" alt="Loss curve: sample2" class="w-full h-full object-contain" />
+              </div>
+            </div>
+            <div>
+              <div class="text-sm font-medium text-slate-700 mb-1">Time Trajectory</div>
+              <div class="img-frame">
+                <img src="/assets/sample2/traj_node0.png" alt="Time trajectory: sample2" class="w-full h-full object-contain" />
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
 
-      <div class="text-xs text-slate-400">v0.2 — front‑end scaffolding with safe DOM init + sanity checks. TODO: wire to backend.</div>
+      <p class="mt-4 text-xs text-slate-500">
+        Tip: place your PNGs at <code>/assets/sample0/</code>, <code>/assets/sample1/</code>, <code>/assets/sample2/</code>
+        with filenames <code>loss.png</code> and <code>traj_node0.png</code> (or adjust the <code>src</code> paths above).
+      </p>
     </section>
   </main>
 
-  <!-- Minimal interactivity to make the shell feel alive -->
+  <!-- Minimal JS (no backend; UX sugar only) -->
   <script>
-    // Wrap everything to ensure elements exist before we wire listeners
-    document.addEventListener('DOMContentLoaded', () => {
-      const q = (s, r=document) => r.querySelector(s);
-      const qa = (s, r=document) => Array.from(r.querySelectorAll(s));
-
-      // --- Sanity tests (acts like lightweight test cases) ---
-      const mustExist = ['#btn-regenerate', '#chk-autoclear', '#ratio-train', '#ratio-noise', '#position-tags', '#layer-list', '#loss-chart'];
-      const missing = mustExist.filter(sel => !q(sel));
-      if (missing.length){
-        console.error('Missing required elements:', missing);
-        const log = q('#logs');
-        if (log) log.textContent += "\n[error] Missing required elements: " + missing.join(', ');
-      }
-
-      // Train/Noise sliders labels
-      const attachPct = (id, out) => {
-        const el = q(id), outEl = q(out);
-        if (!el || !outEl) return;
-        outEl.textContent = el.value + '%';
-        el.addEventListener('input', e => outEl.textContent = e.target.value + '%');
-      };
-      attachPct('#ratio-train', '#ratio-train-val');
-      attachPct('#ratio-noise', '#ratio-noise-val');
-
-      // Node chips (30) with max 2 selected
-      const posWrap = q('#position-tags');
-      const maxSel = 2;
-      const state = { positions: new Set(), layers: [] };
-      if (posWrap){
-        for (let i=1;i<=30;i++) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = i;
-          b.className = 'px-2 py-1 rounded-lg border text-xs';
-          b.addEventListener('click', () => {
-            if (state.positions.has(i)) { state.positions.delete(i); b.classList.remove('bg-indigo-600','text-white'); }
-            else if (state.positions.size < maxSel) { state.positions.add(i); b.classList.add('bg-indigo-600','text-white'); }
-          });
-          posWrap.appendChild(b);
+    // "Save" inputs locally to provide a bit of persistence
+    const fields = ["x-format","y-format","gamma1","lambda1","delta","epsilon","seed","notes"];
+    function saveInputs(){
+      const payload = {};
+      fields.forEach(id => payload[id] = document.getElementById(id)?.value ?? "");
+      localStorage.setItem("tau_ui_inputs", JSON.stringify(payload));
+      const s = document.getElementById("save-msg");
+      if (s){ s.textContent = "Saved locally."; setTimeout(()=> s.textContent = "", 1500); }
+    }
+    function loadInputs(){
+      try{
+        const raw = localStorage.getItem("tau_ui_inputs");
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        for (const [k,v] of Object.entries(data)){
+          const el = document.getElementById(k);
+          if (el) el.value = v;
         }
-      }
-
-      // Layers UI
-      const layerList = q('#layer-list');
-      const renderLayers = () => {
-        if (!layerList) return;
-        layerList.innerHTML = '';
-        state.layers.forEach((n, idx) => {
-          const li = document.createElement('li');
-          li.className = 'flex items-center gap-2';
-          li.innerHTML = `<span class="px-2 py-1 bg-slate-100 rounded-lg">L${idx+1}</span>
-            <input type="range" min="4" max="256" value="${n}" class="flex-1" oninput="this.nextElementSibling.textContent=this.value">
-            <span class="w-10 text-right">${n}</span>`;
-          layerList.appendChild(li);
-        });
-        if (state.layers.length === 0) {
-          const li = document.createElement('li');
-          li.className = 'text-sm text-slate-500';
-          li.textContent = 'No hidden layers yet. Click "+ layer" to add one.';
-          layerList.appendChild(li);
-        }
-      };
-      const addBtn = q('#btn-add-layer');
-      const remBtn = q('#btn-rem-layer');
-      if (addBtn) addBtn.addEventListener('click', () => { state.layers.push(32); renderLayers(); });
-      if (remBtn) remBtn.addEventListener('click', () => { state.layers.pop(); renderLayers(); });
-      renderLayers();
-
-      // Tabs
-      qa('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
-        qa('.tab-btn').forEach(b => b.classList.remove('bg-slate-900','text-white'));
-        btn.classList.add('bg-slate-900','text-white');
-        const key = btn.dataset.tab;
-        qa('.tab').forEach(t => t.classList.add('hidden'));
-        const target = q('#tab-' + key);
-        if (target) target.classList.remove('hidden');
-      }));
-
-      // Dummy loss chart
-      const ctx = q('#loss-chart');
-      let chart = null;
-      if (ctx){
-        chart = new Chart(ctx, { type: 'line', data: { labels: [], datasets: [{ label: 'Loss', data: [], borderColor: getComputedStyle(document.documentElement).getPropertyValue('--accent-blue'), backgroundColor: 'rgba(43,108,176,0.15)', pointRadius: 0 }] }, options: { responsive: true, animation: false, scales: { y: { beginAtZero: true } }, plugins:{ legend:{display:false} } } });
-      }
-
-      // Regenerate behavior (front‑end only)
-      const regen = q('#btn-regenerate');
-      if (regen) regen.addEventListener('click', () => {
-        const auto = q('#chk-autoclear');
-        if (auto && auto.checked) {
-          const sum = q('#summary-pane'); if (sum) sum.innerHTML = '';
-          const logs = q('#logs'); if (logs) logs.textContent = '[logs] Cleared.';
-          if (chart){ chart.data.labels = []; chart.data.datasets[0].data = []; chart.update(); }
-        }
-        // Summarize current config (placeholder)
-        const conf = {
-          train: q('#ratio-train')?.value + '%',
-          noise: q('#ratio-noise')?.value + '%',
-          batch: q('#batch-size')?.value,
-          lr: q('#lr')?.value,
-          activation: q('#activation')?.value,
-          reg: q('#reg')?.value,
-          modes: q('#modes')?.value,
-          positions: Array.from(state.positions).sort(),
-          layers: state.layers.slice()
-        };
-        const pane = q('#summary-pane');
-        if (pane) pane.innerHTML = `<div class="space-y-1">
-          <div><b>Train split:</b> ${conf.train}</div>
-          <div><b>Noise:</b> ${conf.noise}</div>
-          <div><b>Batch size:</b> ${conf.batch}</div>
-          <div><b>LR / Act / Reg:</b> ${conf.lr} • ${conf.activation} • ${conf.reg}</div>
-          <div><b>Spectral modes:</b> ${conf.modes}</div>
-          <div><b>Positions:</b> ${conf.positions.join(', ') || '—'}</div>
-          <div><b>Layers:</b> ${conf.layers.length ? conf.layers.join(' → ') : '—'}</div>
-          <div class="text-xs text-slate-500">(Hook this button to your backend training to populate Loss/Heatmap.)</div>
-        </div>`;
-
-        // Fake a tiny training trace for feel
-        if (chart){
-          for (let i=0;i<20;i++) { chart.data.labels.push(i); chart.data.datasets[0].data.push( Math.exp(-i/5) + 0.02*Math.random()); }
-          chart.update();
-        }
-        const logs = q('#logs'); if (logs) logs.textContent += "\n[info] Simulated run completed.";
-      });
+      }catch(_){}
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      loadInputs();
+      document.getElementById("btn-save")?.addEventListener("click", saveInputs);
     });
   </script>
 </body>
